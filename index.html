@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cata Cliente</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0a14;color:#f3eefa;font:16px/1.5 'Exo 2',system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 20px 64px}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+header img{height:40px}
+h1{font-size:1.7rem;margin:0;color:#c77dff}
+h2{font-size:1.2rem;margin:0;overflow-wrap:anywhere}
+form{display:grid;grid-template-columns:2fr 1fr 1.6fr auto;gap:12px;align-items:end;background:#1a1426;border-radius:12px;padding:18px}
+label{display:block;font-weight:600;font-size:.92rem;min-width:0}
+input,select{width:100%;margin-top:6px;background:#0d0a14;color:inherit;border:1px solid #7a62a3;border-radius:8px;padding:11px;font:inherit}
+button,.b{display:inline-block;background:#33264a;color:#fff;border:0;border-radius:8px;padding:11px 16px;font:600 1rem 'Exo 2',sans-serif;cursor:pointer;text-decoration:none}
+button:hover,.b:hover{filter:brightness(1.2)}
+button:disabled{opacity:.5;cursor:default}
+.forte{background:#6c20bb;font-weight:800}
+.zap{background:#1f7a45}
+:focus-visible{outline:3px solid #c77dff;outline-offset:2px}
+.nicho{position:relative}
+#sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#241b36;border:1px solid #7a62a3;border-radius:8px;max-height:300px;overflow:auto}
+#sug button{width:100%;text-align:left;background:none;font-weight:400;padding:9px}
+#sug button:hover,#sug button:focus{background:#6c20bb}
+#aviso{min-height:1.5em;margin:12px 0 0;font-weight:600;color:#e3c8ff}
+#buscas{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+#buscas li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-left:3px solid #6c20bb;padding:2px 0 2px 12px}
+#buscas small,.leve{color:#cdbde6}
+#buscas button{padding:6px 12px;font-size:.9rem}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:30px 0 14px}
+nav button[aria-pressed=true]{background:#6c20bb}
+.linha{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.linha label{display:flex;gap:8px;align-items:center;font-weight:400}
+.linha input{width:20px;height:20px;margin:0;accent-color:#963af2}
+.linha select{width:auto;margin:0;padding:8px}
+article{background:#1a1426;border-radius:12px;padding:18px;margin-bottom:14px}
+.topo{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.nota{flex:none;border-radius:99px;padding:4px 14px;font-weight:800;background:#33264a}
+.Quente{background:#a8380b}.Boa{background:#6c20bb}
+article p{margin:6px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0}
+dt{color:#cdbde6}dd{margin:0;overflow-wrap:anywhere}
+details{margin:12px 0;border-top:1px solid #33264a;padding-top:10px}
+summary{cursor:pointer;font-weight:600;color:#c77dff}
+h3{font-size:1rem;margin:14px 0 4px}
+ul.a{margin:0;padding-left:20px}
+textarea{width:100%;min-height:170px;margin-top:4px;background:#0d0a14;color:inherit;border:1px solid #7a62a3;border-radius:8px;padding:11px;font:inherit;resize:vertical}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.vazio{padding:34px 0;color:#cdbde6}
+#entrar a{color:#c77dff}#entrar li{margin:8px 0}#fe{grid-template-columns:1fr auto}#avisoe{font-weight:600;color:#ffb4a2}#sair{margin-top:30px}
+[hidden]{display:none!important}
+@media(max-width:720px){form,#fe{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><img src="logo.png" alt="Samuel Teodoro"><h1>Cata Cliente</h1></header>
+<section id="entrar" hidden>
+  <h2>Ligar este aparelho</h2>
+  <p>Você faz isso uma vez em cada aparelho. A chave dá acesso à sua lista de empresas, então não mande para ninguém.</p>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new?name=Cata+Cliente&description=Acesso+do+app+Cata+Cliente&expires_in=365&contents=write" target="_blank" rel="noopener">Abra a página de chaves do GitHub</a> e entre na sua conta.</li>
+    <li>Em <b>Repository access</b>, marque <b>Only select repositories</b> e escolha só <b>cata-cliente</b>.</li>
+    <li>Em <b>Permissions</b>, confira se <b>Contents</b> está em <b>Read and write</b>.</li>
+    <li>Toque em <b>Generate token</b>, copie a chave e cole aqui.</li>
+  </ol>
+  <form id="fe"><label>Chave<input id="chave" type="password" autocomplete="off" required placeholder="github_pat_..."></label><button class="forte">Entrar</button></form>
+  <p id="avisoe" role="alert"></p>
+</section>
+<div id="app" hidden>
+<form id="f" autocomplete="off">
+  <div class="nicho"><label>Nicho<input id="nicho" placeholder="Ex.: dentista, serralheria" required></label><ul id="sug" hidden></ul></div>
+  <label>Estado<select id="uf"><option value="">Brasil todo</option></select></label>
+  <label>Cidade<select id="cidade" disabled><option value="">Todas</option></select></label>
+  <button class="forte">Buscar todo dia</button>
+</form>
+<p id="aviso" role="status"></p>
+<ul id="buscas"></ul>
+<nav id="abas" aria-label="Situação das empresas"></nav>
+<div class="linha" id="filtros"><label><input type="checkbox" id="cel">Só com celular</label><label>Nicho <select id="fn"><option value="">Todos</option></select></label></div>
+<section id="lista"></section>
+<button id="sair">Sair deste aparelho</button>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, p = {}, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f.filter(x => x != null && x !== false)); return e; };
+const ABAS = [['novo', 'Para decidir'], ['vender', 'Vou vender'], ['chamei', 'Já chamei'], ['fechei', 'Fechei'], ['descartado', 'Descartadas']];
+const fone = t => t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}`;
+const data = d => d ? d.split('-').reverse().join('/') : '';
+let E = { leads: [], nichos: [] }, aba = 'novo', ramo = null, limite = 30, ultimo = '';
+const textos = {}, abertos = new Set(); // mensagens editadas e análises abertas sobrevivem à atualização da tela
+
+const POPULARES = { Serralheria: '2542000', 'Estrutura metálica': '2511000', Dentista: '8630504', Eletricista: '4321500', 'Ar-condicionado': '4322302', Advogado: '6911701', Contabilidade: '6920601', Estética: '9602502', 'Salão de beleza': '9602501', Academia: '9313100', 'Pet shop': '4789004', Veterinária: '7500100', Restaurante: '5611201', 'Oficina mecânica': '4520001', Construtora: '4120400', Arquitetura: '7111100', Engenharia: '7112000', Imobiliária: '6821801', Marcenaria: '3101200', Marmoraria: '2391503', Fisioterapia: '8650004', Psicologia: '8650003', Hotel: '5510801', Transportadora: '4930202', Vidraçaria: '4743100', Limpeza: '8121400', Dedetização: '8122200', Buffet: '5620102' };
+const limpa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+E.populares = Object.entries(POPULARES).map(([nome, id]) => ({ id, nome }));
+
+// ---------- dados: ficam no repositório privado, lidos e gravados com a chave deste aparelho ----------
+const API = 'https://api.github.com/repos/samuelteodoroti-maker/cata-cliente/';
+let chave = localStorage.getItem('cata-chave') || '', shas = {}, fila = Promise.resolve(), gravando = 0;
+const memo = {}; // arquivo -> { sha, valor }
+async function gh(u, o = {}) {
+  const r = await fetch(API + u, { cache: 'no-store', ...o, headers: { Authorization: 'Bearer ' + chave, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (r.ok) return r.json();
+  const m = { 401: 'Essa chave não vale ou venceu. Crie outra.', 403: 'A chave não tem permissão para gravar. Confira se Contents está em Read and write.', 404: 'Essa chave não abre o repositório cata-cliente. Confira o passo 2.' }[r.status];
+  throw Object.assign(new Error(m || 'O GitHub respondeu ' + r.status + '. Tente de novo.'), { status: r.status });
+}
+const listar = async () => { shas = Object.fromEntries((await gh('contents/')).map(f => [f.name, f.sha])); };
+async function ler(nome) {
+  if (memo[nome]?.sha !== shas[nome]) { const sha = shas[nome]; memo[nome] = { sha, valor: await gh('git/blobs/' + sha) }; }
+  return memo[nome].valor;
+}
+// Lê a versão mais nova, muda e grava. Se outro aparelho gravou no meio, repete.
+function gravar(nome, muda) {
+  gravando++;
+  const p = fila.then(async () => {
+    for (let i = 0; ; i++) {
+      await listar();
+      const v = structuredClone(await ler(nome)); muda(v);
+      let bin = ''; for (const b of new TextEncoder().encode(JSON.stringify(v))) bin += String.fromCharCode(b);
+      try {
+        const r = await gh('contents/' + nome, { method: 'PUT', body: JSON.stringify({ message: 'Atualiza ' + nome, content: btoa(bin), sha: shas[nome] }) });
+        shas[nome] = r.content.sha; memo[nome] = { sha: r.content.sha, valor: v }; return;
+      } catch (e) { if (![409, 422].includes(e.status) || i > 3) throw e; await new Promise(r => setTimeout(r, 400 * (i + 1))); }
+    }
+  }).finally(() => { gravando--; });
+  fila = p.catch(() => {});
+  return p;
+}
+function erro(e) {
+  if (e.status === 401 || e.status === 404) { $('app').hidden = true; $('entrar').hidden = false; $('avisoe').textContent = e.message; }
+  else $('aviso').textContent = e instanceof TypeError ? 'Sem internet. Tente de novo.' : e.message;
+}
+const acoes = {
+  '/api/nicho': ({ ramo, nome, uf, cidade, lugar }) => gravar('nichos.json', v => {
+    if (v.nichos.some(n => n.ramo === ramo && n.uf === uf && n.cidade === cidade)) throw new Error('Esse nicho já está sendo buscado nesse lugar.');
+    v.nichos.push({ id: Date.now(), ramo, nome, uf, cidade, lugar });
+  }),
+  '/api/parar': ({ id }) => gravar('nichos.json', v => { v.nichos = v.nichos.filter(n => n.id !== id); }),
+  '/api/buscar': () => gravar('nichos.json', v => { v.mais = Date.now(); }),
+  '/api/lead': ({ cnpj, status }) => {
+    E.leads.find(l => l.cnpj === cnpj).status = status; desenha(); // muda na tela na hora
+    return gravar('escolhas.json', v => { v[cnpj] = status; });
+  },
+};
+async function manda(u, o) {
+  try { await acoes[u](o); await atualiza(); return true; }
+  catch (e) { ultimo = ''; await atualiza(); erro(e); return false; }
+}
+async function atualiza() {
+  if (!chave || gravando) return;
+  let N, D, S;
+  try { await listar(); [N, D, S] = await Promise.all(['nichos.json', 'dados.json', 'escolhas.json'].map(ler)); } catch (e) { erro(e); return; }
+  if (gravando) return;
+  if ($('app').hidden) { $('app').hidden = false; $('entrar').hidden = true; }
+  if (/^(Sem internet|O GitHub respondeu)/.test($('aviso').textContent)) $('aviso').textContent = '';
+  const feitos = new Map(D.nichos.map(n => [n.id, n])), novos = N.nichos.filter(n => !feitos.has(n.id));
+  const pediu = Math.max(0, ...novos.map(n => n.id), (N.mais || 0) !== (D.mais || 0) ? N.mais : 0);
+  E = { ...E, rodando: !!pediu, nichos: N.nichos.map(n => ({ ...feitos.get(n.id), ...n })), leads: D.leads.map(l => ({ ...l, status: S[l.cnpj] || 'novo' })) };
+  if (pediu) $('aviso').textContent = Date.now() - pediu > 15 * 60000 ? 'Procurando há mais de 15 minutos. Algo pode ter falhado; tento de novo na próxima busca do dia.' : 'Procurando empresas... costuma levar uns 2 minutos. Pode fechar a página.';
+  else if (/^Procurando/.test($('aviso').textContent)) $('aviso').textContent = 'Busca terminada.';
+  const s = JSON.stringify([E.nichos, E.leads, E.rodando]); if (s === ultimo) return; ultimo = s;
+  desenha();
+}
+function cartao(l) {
+  const a = l.analise, tel = l.tels[0], txt = textos[l.cnpj] ?? a.mensagem;
+  const muda = s => () => manda('/api/lead', { cnpj: l.cnpj, status: s });
+  const link = (t, u, c = '') => el('a', { className: 'b ' + c, href: u, target: '_blank', rel: 'noopener', textContent: t });
+  const zapUrl = t => `https://wa.me/55${tel}?text=${encodeURIComponent(t)}`, zap = link('Abrir no WhatsApp', zapUrl(txt), 'zap');
+  const msg = el('textarea', { value: txt, ariaLabel: 'Mensagem para ' + l.nome, oninput: () => { textos[l.cnpj] = msg.value; zap.href = zapUrl(msg.value); } });
+  const lista = x => el('ul', { className: 'a' }, ...x.map(t => el('li', { textContent: t })));
+  const dado = (k, v) => v ? [el('dt', { textContent: k }), el('dd', {}, v)] : [];
+  const det = el('details', { open: abertos.has(l.cnpj), ontoggle: () => abertos[det.open ? 'add' : 'delete'](l.cnpj) }, el('summary', { textContent: 'Análise e mensagem' }),
+    el('h3', { textContent: 'Por que vale a pena' }), lista(a.bons), a.cuidados.length ? el('h3', { textContent: 'Cuidado com' }) : null, a.cuidados.length ? lista(a.cuidados) : null,
+    el('h3', { textContent: 'O que oferecer' }), el('p', { textContent: `${a.oferta}, R$ ${a.preco.toLocaleString('pt-BR')}. ${a.ideia}` }),
+    el('h3', { textContent: 'Mensagem (pode editar)' }), msg);
+  const b = (t, s, c = '') => el('button', { textContent: t, className: c, onclick: muda(s) });
+  const botoes = { novo: [b('Vou vender', 'vender', 'forte'), b('Descartar', 'descartado')], vender: [zap, b('Já chamei', 'chamei', 'forte'), b('Descartar', 'descartado')], chamei: [zap, b('Fechei!', 'fechei', 'forte'), b('Descartar', 'descartado')], fechei: [zap, b('Voltar', 'chamei')], descartado: [b('Voltar para decidir', 'novo')] }[l.status];
+  const q = encodeURIComponent(`${l.nome} ${l.cidade} ${l.uf}`);
+  return el('article', {}, el('div', { className: 'topo' }, el('div', {}, el('h2', { textContent: l.nome }), el('p', { className: 'leve', textContent: `${l.nicho} em ${l.cidade}/${l.uf}` })), el('span', { className: 'nota ' + a.nivel, textContent: `${a.nivel} ${a.nota}` })),
+    el('dl', {}, ...dado(l.tels.length > 1 ? 'Telefones' : 'Telefone', l.tels.map(fone).join('  ou  ')), ...dado('Responsável', l.responsavel), ...dado('E-mail', l.email), ...dado('Endereço', [l.endereco, l.bairro].filter(Boolean).join(', ')), ...dado('Aberta em', data(l.abertura)), ...dado('CNPJ', l.cnpj.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5')),
+      ...dado('Conferir', l.site?.dominio ? el('a', { href: 'http://' + l.site.dominio, target: '_blank', rel: 'noopener', textContent: l.site.dominio, style: 'color:#c77dff' }) : '')),
+    det, el('div', { className: 'acoes' }, ...botoes, link('Ver no Google', 'https://www.google.com/search?q=' + q), link('Ver no Maps', 'https://www.google.com/maps/search/' + q)));
+}
+function desenha() {
+  if (document.activeElement?.tagName === 'TEXTAREA') { ultimo = ''; return; } // não apaga o que está sendo digitado
+  $('buscas').replaceChildren(...E.nichos.map(n => el('li', {}, el('span', {}, el('b', { textContent: `${n.nome}, ${n.lugar} ` }), el('small', { textContent: n.erro ? `Falhou: ${n.erro}. Tento de novo mais tarde.` : n.fim ? 'Já vi todas. Volto quando o cadastro for atualizado.' : n.ultima ? `Última busca em ${data(n.ultima)}: ${n.novos} sem site, ${n.comSite} já tinham.` : 'Na fila.' })), el('button', { textContent: 'Parar', title: 'As empresas já achadas continuam na lista', onclick: () => manda('/api/parar', { id: n.id }) }))),
+    ...(E.nichos.length ? [el('li', { style: 'border:0;padding:0' }, el('button', { textContent: 'Buscar mais agora', disabled: !!E.rodando, onclick: () => manda('/api/buscar') }))] : []));
+  $('abas').replaceChildren(...ABAS.map(([s, t]) => { const b = el('button', { textContent: `${t} (${E.leads.filter(l => l.status === s).length})`, onclick: () => { aba = s; limite = 30; desenha(); } }); b.setAttribute('aria-pressed', s === aba); return b; }));
+  const v = $('fn').value, nomes = [...new Set(E.leads.map(l => l.nicho))].sort();
+  $('fn').replaceChildren(el('option', { value: '', textContent: 'Todos' }), ...nomes.map(n => el('option', { value: n, textContent: n }))); $('fn').value = nomes.includes(v) ? v : '';
+  $('filtros').hidden = !E.leads.length;
+  const ls = E.leads.filter(l => l.status === aba && (!$('cel').checked || l.tels[0].length === 11) && (!$('fn').value || l.nicho === $('fn').value)).sort((a, b) => b.analise.nota - a.analise.nota);
+  $('lista').replaceChildren(...ls.slice(0, limite).map(cartao), ...(ls.length > limite ? [el('button', { textContent: `Mostrar mais ${ls.length - limite}`, onclick: () => { limite += 30; desenha(); } })] : []),
+    ...(ls.length ? [] : [el('p', { className: 'vazio', textContent: !E.leads.length ? 'Escolha um nicho acima. As empresas sem site aparecem aqui.' : 'Nenhuma empresa aqui.' })]));
+}
+function sugere(rs) {
+  $('sug').replaceChildren(...rs.map(r => el('li', {}, el('button', { type: 'button', textContent: r.nome, onclick: () => { ramo = r; $('nicho').value = r.nome; $('sug').hidden = true; $('uf').focus(); } }))));
+  $('sug').hidden = !rs.length;
+}
+async function ramos(q) {
+  q = limpa(q).trim(); if (q.length < 3) return [];
+  const pop = E.populares.filter(p => limpa(p.nome).includes(q)), raiz = q.replace(/s$/, '');
+  return [...pop, ...(await ler('ramos.json')).filter(([id, d, a]) => limpa(d + ' ' + a).includes(raiz) && !pop.some(p => p.id === id)).sort((a, b) => limpa(b[1]).includes(raiz) - limpa(a[1]).includes(raiz)).map(([id, d]) => ({ id, nome: d[0] + d.slice(1).toLowerCase() }))].slice(0, 12);
+}
+let espera;
+$('nicho').oninput = () => { ramo = null; clearTimeout(espera); espera = setTimeout(async () => { const q = $('nicho').value; if (q.trim().length < 3) return sugere(q ? [] : E.populares); const r = await ramos(q).catch(() => []); if (q === $('nicho').value && !ramo) sugere(r); }, 200); };
+$('nicho').onfocus = () => { if (!$('nicho').value && E.populares) sugere(E.populares); };
+document.addEventListener('click', e => { if (!e.target.closest('.nicho')) $('sug').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sug').hidden = true; });
+'AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO'.split(' ').forEach(u => $('uf').append(el('option', { value: u, textContent: u })));
+$('uf').onchange = async () => {
+  const u = $('uf').value, cs = u ? (await ler('cidades.json').catch(() => [])).filter(c => c[2] === u) : [];
+  if (u !== $('uf').value) return;
+  $('cidade').replaceChildren(el('option', { value: '', textContent: 'Todas' }), ...cs.map(c => el('option', { value: c[0], textContent: c[1] }))); $('cidade').disabled = !u;
+};
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  if (!ramo) { const r = await ramos($('nicho').value).catch(() => []); if (r.length === 1) ramo = r[0]; else { $('aviso').textContent = r.length ? 'Escolha uma opção da lista de nichos.' : 'Não achei esse nicho. Tente outra palavra.'; sugere(r); return; } }
+  const uf = $('uf').value, cidade = Number($('cidade').value) || null, lugar = cidade ? `${$('cidade').selectedOptions[0].textContent}/${uf}` : uf || 'Brasil todo';
+  if (await manda('/api/nicho', { ramo: ramo.id, nome: ramo.nome, uf, cidade, lugar })) { $('nicho').value = ''; ramo = null; $('aviso').textContent = E.rodando ? $('aviso').textContent : 'Nicho adicionado.'; }
+};
+$('cel').onchange = $('fn').onchange = desenha;
+$('fe').onsubmit = async e => {
+  e.preventDefault(); chave = $('chave').value.trim(); $('avisoe').textContent = 'Conferindo...';
+  try { await listar(); } catch (x) { chave = ''; $('avisoe').textContent = x instanceof TypeError ? 'Sem internet. Tente de novo.' : x.message; return; }
+  localStorage.setItem('cata-chave', chave); $('chave').value = $('avisoe').textContent = ''; atualiza();
+};
+$('sair').onclick = () => { localStorage.removeItem('cata-chave'); location.reload(); };
+$('entrar').hidden = !!chave;
+atualiza(); let volta = 0;
+setInterval(() => { if (!document.hidden && (E.rodando || ++volta % 6 === 0)) atualiza(); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) atualiza(); });
+</script>
+</body>
+</html>
