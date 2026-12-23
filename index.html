@@ -53,6 +53,8 @@ ul.a{margin:0;padding-left:20px}
 textarea{width:100%;min-height:170px;margin-top:4px;background:#0d0a14;color:inherit;border:1px solid #7a62a3;border-radius:8px;padding:11px;font:inherit;resize:vertical}
 .acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .vazio{padding:34px 0;color:#cdbde6}
+#paineis{display:grid;grid-template-columns:1fr 1fr;margin:0 0 18px}#paineis button{padding:15px 10px;font-weight:800}#abas{margin-top:18px}
+.etapa{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600;margin:12px 0}.etapa select{width:auto;margin:0;padding:9px;max-width:100%}.curta{min-height:80px}
 #entrar a{color:#c77dff}#entrar li{margin:8px 0}#fe{grid-template-columns:1fr auto}#avisoe{font-weight:600;color:#ffb4a2}#sair{margin-top:30px}
 [hidden]{display:none!important}
 @media(max-width:720px){form,#fe{grid-template-columns:1fr}}
@@ -74,14 +76,18 @@ textarea{width:100%;min-height:170px;margin-top:4px;background:#0d0a14;color:inh
   <p id="avisoe" role="alert"></p>
 </section>
 <div id="app" hidden>
+<nav id="paineis" aria-label="Painéis"></nav>
+<div id="pbusca">
 <form id="f" autocomplete="off">
   <div class="nicho"><label>Nicho<input id="nicho" placeholder="Ex.: dentista, serralheria" required></label><ul id="sug" hidden></ul></div>
   <label>Estado<select id="uf"><option value="">Brasil todo</option></select></label>
   <label>Cidade<select id="cidade" disabled><option value="">Todas</option></select></label>
   <button class="forte">Buscar todo dia</button>
 </form>
-<p id="aviso" role="status"></p>
 <ul id="buscas"></ul>
+</div>
+<label id="pvendas" hidden>Procurar nas minhas vendas<input id="q" type="search" placeholder="Nome, telefone, cidade ou responsável" autocomplete="off"></label>
+<p id="aviso" role="status"></p>
 <nav id="abas" aria-label="Situação das empresas"></nav>
 <div class="linha" id="filtros"><label><input type="checkbox" id="cel">Só com celular</label><label>Nicho <select id="fn"><option value="">Todos</option></select></label></div>
 <section id="lista"></section>
@@ -91,11 +97,28 @@ textarea{width:100%;min-height:170px;margin-top:4px;background:#0d0a14;color:inh
 <script>
 const $ = id => document.getElementById(id);
 const el = (t, p = {}, ...f) => { const e = Object.assign(document.createElement(t), p); e.append(...f.filter(x => x != null && x !== false)); return e; };
-const ABAS = [['novo', 'Para decidir'], ['vender', 'Vou vender'], ['chamei', 'Já chamei'], ['fechei', 'Fechei'], ['descartado', 'Descartadas']];
+const ABAS = { busca: [['novo', 'Para decidir'], ['vender', 'Vou vender'], ['descartado', 'Descartadas']],
+  vendas: [['chamei', 'Já chamei'], ['previa', 'Fazer prévia'], ['proposta', 'Proposta'], ['fechei', 'Fechei'], ['perdido', 'Não fechou']] };
+const emVendas = l => ABAS.vendas.some(([s]) => s === l.status);
+let painel = localStorage.getItem('cata-painel') === 'vendas' ? 'vendas' : 'busca';
+const PORTFOLIO = 'https://samuel-teodoro-portifolio.lovable.app', BRIEFING = 'https://samuelteodoroti-maker.github.io/briefing/?c=';
+const br = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+// Mensagem de cada etapa da venda.
+const MENSAGENS = {
+  chamei: l => `Oi, tudo bem? É o Samuel, dos sites. Passando só para saber se você conseguiu ver minha mensagem.\n\nSe quiser, preparo uma prévia de como ficaria a página da ${l.nome}, sem compromisso. Posso fazer?`,
+  previa: l => `Oi! Preparei uma prévia de como pode ficar o site da ${l.nome}:\n\n[COLE AQUI O LINK DA PRÉVIA]\n\nDá uma olhada com calma e me diz o que achou. O que você mudaria?`,
+  proposta: (l, [nome, preco]) => `Oi! Para a ${l.nome}, eu sugiro esta opção: ${nome}, por ${br(preco)}.\n\nO pagamento é metade no início e metade antes de publicar. À vista tem 5% de desconto e fica em ${br(preco * 0.95)}.\n\nPodemos começar?`,
+  fechei: l => `Que bom ter a ${l.nome} comigo! Para eu montar o site do jeito que vocês precisam, preparei algumas perguntas rápidas. O que não souber, pode deixar em branco:\n\n${BRIEFING + encodeURIComponent(l.nome).replace(/%20/g, '+')}\n\nLogo e fotos, pode me mandar aqui mesmo.`,
+  perdido: () => `Sem problema, entendo que agora não é o momento. Obrigado pela atenção!\n\nVou deixar meu portfólio aqui, caso queira conhecer meu trabalho com calma:\n${PORTFOLIO}\n\nQuando fizer sentido para vocês, é só me chamar. Sucesso!`,
+};
+const DICAS = { chamei: 'Sem resposta depois de uns 3 dias? Mande só mais esta mensagem.', previa: 'Mostrou interesse. Faça a prévia, troque o trecho entre colchetes pelo link e envie.', proposta: 'Escolha a opção, confira o valor e envie.', fechei: 'Venda fechada! Mande o briefing para começar o projeto.', perdido: 'Despeça-se bem e deixe a porta aberta.' };
+const AVANCA = { chamei: ['Teve interesse', 'previa'], previa: ['Prévia enviada, ir para proposta', 'proposta'], proposta: ['Fechei!', 'fechei'] };
+const hoje = () => new Date().toLocaleDateString('sv');
+const dias = d => { const n = Math.round((new Date(hoje()) - new Date(d)) / 864e5); return n < 1 ? 'desde hoje' : n === 1 ? 'há 1 dia' : `há ${n} dias`; };
 const fone = t => t.length === 11 ? `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}` : `(${t.slice(0, 2)}) ${t.slice(2, 6)}-${t.slice(6)}`;
 const data = d => d ? d.split('-').reverse().join('/') : '';
 let E = { leads: [], nichos: [] }, aba = 'novo', ramo = null, limite = 30, ultimo = '';
-const textos = {}, abertos = new Set(); // mensagens editadas e análises abertas sobrevivem à atualização da tela
+const notas = {}, textos = {}, escolhida = {}, abertos = new Set(); // mensagens editadas e análises abertas sobrevivem à atualização da tela
 
 const POPULARES = { Serralheria: '2542000', 'Estrutura metálica': '2511000', Dentista: '8630504', Eletricista: '4321500', 'Ar-condicionado': '4322302', Advogado: '6911701', Contabilidade: '6920601', Estética: '9602502', 'Salão de beleza': '9602501', Academia: '9313100', 'Pet shop': '4789004', Veterinária: '7500100', Restaurante: '5611201', 'Oficina mecânica': '4520001', Construtora: '4120400', Arquitetura: '7111100', Engenharia: '7112000', Imobiliária: '6821801', Marcenaria: '3101200', Marmoraria: '2391503', Fisioterapia: '8650004', Psicologia: '8650003', Hotel: '5510801', Transportadora: '4930202', Vidraçaria: '4743100', Limpeza: '8121400', Dedetização: '8122200', Buffet: '5620102' };
 const limpa = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -137,6 +160,7 @@ function erro(e) {
   if (e.status === 401 || e.status === 404) { $('app').hidden = true; $('entrar').hidden = false; $('avisoe').textContent = e.message; }
   else $('aviso').textContent = e instanceof TypeError ? 'Sem internet. Tente de novo.' : e.message;
 }
+const extra = (v, cnpj) => { v._ ||= {}; return v._[cnpj] ||= {}; }; // escolhas.json: cnpj -> etapa; _ -> data da etapa e anotação
 const acoes = {
   '/api/nicho': ({ ramo, nome, uf, cidade, lugar }) => gravar('nichos.json', v => {
     if (v.nichos.some(n => n.ramo === ramo && n.uf === uf && n.cidade === cidade)) throw new Error('Esse nicho já está sendo buscado nesse lugar.');
@@ -145,8 +169,15 @@ const acoes = {
   '/api/parar': ({ id }) => gravar('nichos.json', v => { v.nichos = v.nichos.filter(n => n.id !== id); }),
   '/api/buscar': () => gravar('nichos.json', v => { v.mais = Date.now(); }),
   '/api/lead': ({ cnpj, status }) => {
-    E.leads.find(l => l.cnpj === cnpj).status = status; desenha(); // muda na tela na hora
-    return gravar('escolhas.json', v => { v[cnpj] = status; });
+    const l = E.leads.find(x => x.cnpj === cnpj), fora = !emVendas(l);
+    l.status = status; l.desde = hoje(); const entrou = fora && emVendas(l);
+    desenha(); // muda na tela na hora
+    if (entrou) $('aviso').textContent = `${l.nome} foi para Minhas vendas.`;
+    return gravar('escolhas.json', v => { v[cnpj] = status; extra(v, cnpj).desde = hoje(); });
+  },
+  '/api/anotar': ({ cnpj, nota }) => {
+    E.leads.find(x => x.cnpj === cnpj).anotacao = nota;
+    return gravar('escolhas.json', v => { extra(v, cnpj).nota = nota; });
   },
 };
 async function manda(u, o) {
@@ -162,43 +193,63 @@ async function atualiza() {
   if (/^(Sem internet|O GitHub respondeu)/.test($('aviso').textContent)) $('aviso').textContent = '';
   const feitos = new Map(D.nichos.map(n => [n.id, n])), novos = N.nichos.filter(n => !feitos.has(n.id));
   const pediu = Math.max(0, ...novos.map(n => n.id), (N.mais || 0) !== (D.mais || 0) ? N.mais : 0);
-  E = { ...E, rodando: !!pediu, nichos: N.nichos.map(n => ({ ...feitos.get(n.id), ...n })), leads: D.leads.map(l => ({ ...l, status: S[l.cnpj] || 'novo' })) };
+  E = { ...E, rodando: !!pediu, nichos: N.nichos.map(n => ({ ...feitos.get(n.id), ...n })), leads: D.leads.map(l => ({ ...l, status: S[l.cnpj] || 'novo', desde: S._?.[l.cnpj]?.desde || l.achada, anotacao: S._?.[l.cnpj]?.nota || '' })), ofertas: D.ofertas };
   if (pediu) $('aviso').textContent = Date.now() - pediu > 15 * 60000 ? 'Procurando há mais de 15 minutos. Algo pode ter falhado; tento de novo na próxima busca do dia.' : 'Procurando empresas... costuma levar uns 2 minutos. Pode fechar a página.';
   else if (/^Procurando/.test($('aviso').textContent)) $('aviso').textContent = 'Busca terminada.';
   const s = JSON.stringify([E.nichos, E.leads, E.rodando]); if (s === ultimo) return; ultimo = s;
   desenha();
 }
 function cartao(l) {
-  const a = l.analise, tel = l.tels[0], txt = textos[l.cnpj] ?? a.mensagem;
-  const muda = s => () => manda('/api/lead', { cnpj: l.cnpj, status: s });
+  const a = l.analise, tel = l.tels[0], venda = emVendas(l);
+  const ofertas = Object.values(E.ofertas || {}), oferta = ofertas.find(o => o[0] === (escolhida[l.cnpj] || a.oferta)) || [a.oferta, a.preco];
+  const chaveTxt = l.cnpj + l.status + (l.status === 'proposta' ? oferta[0] : ''), txt = textos[chaveTxt] ?? (venda ? MENSAGENS[l.status](l, oferta) : a.mensagem);
+  const muda = s => () => { document.activeElement?.blur(); return manda('/api/lead', { cnpj: l.cnpj, status: s }); };
   const link = (t, u, c = '') => el('a', { className: 'b ' + c, href: u, target: '_blank', rel: 'noopener', textContent: t });
   const zapUrl = t => `https://wa.me/55${tel}?text=${encodeURIComponent(t)}`, zap = link('Abrir no WhatsApp', zapUrl(txt), 'zap');
-  const msg = el('textarea', { value: txt, ariaLabel: 'Mensagem para ' + l.nome, oninput: () => { textos[l.cnpj] = msg.value; zap.href = zapUrl(msg.value); } });
+  const msg = el('textarea', { value: txt, ariaLabel: 'Mensagem para ' + l.nome, oninput: () => { textos[chaveTxt] = msg.value; zap.href = zapUrl(msg.value); } });
   const lista = x => el('ul', { className: 'a' }, ...x.map(t => el('li', { textContent: t })));
   const dado = (k, v) => v ? [el('dt', { textContent: k }), el('dd', {}, v)] : [];
-  const det = el('details', { open: abertos.has(l.cnpj), ontoggle: () => abertos[det.open ? 'add' : 'delete'](l.cnpj) }, el('summary', { textContent: 'Análise e mensagem' }),
+  const det = el('details', { open: abertos.has(l.cnpj), ontoggle: () => abertos[det.open ? 'add' : 'delete'](l.cnpj) }, el('summary', { textContent: venda ? 'Análise' : 'Análise e mensagem' }),
     el('h3', { textContent: 'Por que vale a pena' }), lista(a.bons), a.cuidados.length ? el('h3', { textContent: 'Cuidado com' }) : null, a.cuidados.length ? lista(a.cuidados) : null,
     el('h3', { textContent: 'O que oferecer' }), el('p', { textContent: `${a.oferta}, R$ ${a.preco.toLocaleString('pt-BR')}. ${a.ideia}` }),
-    el('h3', { textContent: 'Mensagem (pode editar)' }), msg);
+    venda ? null : el('h3', { textContent: 'Mensagem (pode editar)' }), venda ? null : msg);
+  const opcoes = (lista, atual, aoMudar) => { const s = el('select', { onchange: () => { const v = s.value; s.blur(); aoMudar(v); } }, ...lista.map(([v, t]) => el('option', { value: v, textContent: t }))); s.value = atual; return s; };
+  const nota = el('textarea', { className: 'curta', value: notas[l.cnpj] ?? l.anotacao, placeholder: 'Ex.: falar com a Maria na segunda, quer fotos da obra', oninput: () => { notas[l.cnpj] = nota.value; }, onchange: async () => { if (await manda('/api/anotar', { cnpj: l.cnpj, nota: nota.value }) && notas[l.cnpj] === l.anotacao) delete notas[l.cnpj]; } });
+  const vendaUi = venda ? [el('p', {}, el('b', { textContent: DICAS[l.status] })),
+    l.status === 'proposta' && ofertas.length ? el('label', { className: 'etapa' }, 'Oferta', opcoes(ofertas.map(([n, p]) => [n, `${n}, ${br(p)}`]), oferta[0], v => { escolhida[l.cnpj] = v; desenha(); })) : null,
+    el('label', {}, 'Mensagem (pode editar)', msg), el('label', { style: 'margin-top:12px' }, 'Anotações', nota),
+    el('label', { className: 'etapa' }, 'Etapa', opcoes([...ABAS.vendas, ['novo', 'Tirar das vendas']], l.status, v => muda(v)()))] : [];
   const b = (t, s, c = '') => el('button', { textContent: t, className: c, onclick: muda(s) });
-  const botoes = { novo: [b('Vou vender', 'vender', 'forte'), b('Descartar', 'descartado')], vender: [zap, b('Já chamei', 'chamei', 'forte'), b('Descartar', 'descartado')], chamei: [zap, b('Fechei!', 'fechei', 'forte'), b('Descartar', 'descartado')], fechei: [zap, b('Voltar', 'chamei')], descartado: [b('Voltar para decidir', 'novo')] }[l.status];
+  const botoes = { novo: [b('Vou vender', 'vender', 'forte'), b('Descartar', 'descartado')], vender: [zap, b('Já chamei', 'chamei', 'forte'), b('Descartar', 'descartado')], descartado: [b('Voltar para decidir', 'novo')] }[l.status] || [zap, AVANCA[l.status] && b(...AVANCA[l.status], 'forte'), AVANCA[l.status] && b('Não fechou', 'perdido')].filter(Boolean);
   const q = encodeURIComponent(`${l.nome} ${l.cidade} ${l.uf}`);
-  return el('article', {}, el('div', { className: 'topo' }, el('div', {}, el('h2', { textContent: l.nome }), el('p', { className: 'leve', textContent: `${l.nicho} em ${l.cidade}/${l.uf}` })), el('span', { className: 'nota ' + a.nivel, textContent: `${a.nivel} ${a.nota}` })),
+  return el('article', {}, el('div', { className: 'topo' }, el('div', {}, el('h2', { textContent: l.nome }), el('p', { className: 'leve', textContent: `${l.nicho} em ${l.cidade}/${l.uf}` }), venda && el('p', { className: 'leve', textContent: `${ABAS.vendas.find(x => x[0] === l.status)[1]} ${dias(l.desde)}` })), el('span', { className: 'nota ' + a.nivel, textContent: `${a.nivel} ${a.nota}` })),
     el('dl', {}, ...dado(l.tels.length > 1 ? 'Telefones' : 'Telefone', l.tels.map(fone).join('  ou  ')), ...dado('Responsável', l.responsavel), ...dado('E-mail', l.email), ...dado('Endereço', [l.endereco, l.bairro].filter(Boolean).join(', ')), ...dado('Aberta em', data(l.abertura)), ...dado('CNPJ', l.cnpj.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5')),
       ...dado('Conferir', l.site?.dominio ? el('a', { href: 'http://' + l.site.dominio, target: '_blank', rel: 'noopener', textContent: l.site.dominio, style: 'color:#c77dff' }) : '')),
-    det, el('div', { className: 'acoes' }, ...botoes, link('Ver no Google', 'https://www.google.com/search?q=' + q), link('Ver no Maps', 'https://www.google.com/maps/search/' + q)));
+    ...(venda ? [...vendaUi, det] : [det]), el('div', { className: 'acoes' }, ...botoes, link('Ver no Google', 'https://www.google.com/search?q=' + q), link('Ver no Maps', 'https://www.google.com/maps/search/' + q)));
+}
+// Todas as palavras precisam aparecer; números procuram no telefone e no CNPJ.
+function acha(l, q) {
+  const t = limpa([l.nome, l.razao, l.responsavel, l.cidade, l.uf, l.bairro, l.nicho, l.anotacao].join(' ')), n = q.replace(/\D/g, '');
+  return q.split(/\s+/).every(p => t.includes(p)) || (n.length >= 4 && /^[\d\s().\/+-]+$/.test(q) && [...l.tels, l.cnpj].some(x => x.includes(n.replace(/^55(?=\d{10})/, ''))));
 }
 function desenha() {
   if (document.activeElement?.tagName === 'TEXTAREA') { ultimo = ''; return; } // não apaga o que está sendo digitado
   $('buscas').replaceChildren(...E.nichos.map(n => el('li', {}, el('span', {}, el('b', { textContent: `${n.nome}, ${n.lugar} ` }), el('small', { textContent: n.erro ? `Falhou: ${n.erro}. Tento de novo mais tarde.` : n.fim ? 'Já vi todas. Volto quando o cadastro for atualizado.' : n.ultima ? `Última busca em ${data(n.ultima)}: ${n.novos} sem site, ${n.comSite} já tinham.` : 'Na fila.' })), el('button', { textContent: 'Parar', title: 'As empresas já achadas continuam na lista', onclick: () => manda('/api/parar', { id: n.id }) }))),
     ...(E.nichos.length ? [el('li', { style: 'border:0;padding:0' }, el('button', { textContent: 'Buscar mais agora', disabled: !!E.rodando, onclick: () => manda('/api/buscar') }))] : []));
-  $('abas').replaceChildren(...ABAS.map(([s, t]) => { const b = el('button', { textContent: `${t} (${E.leads.filter(l => l.status === s).length})`, onclick: () => { aba = s; limite = 30; desenha(); } }); b.setAttribute('aria-pressed', s === aba); return b; }));
+  const vendas = E.leads.filter(emVendas), abas = ABAS[painel], q = painel === 'vendas' ? limpa($('q').value).trim() : '';
+  if (!abas.some(([s]) => s === aba)) aba = abas[0][0];
+  const botao = (t, ligado, onclick) => { const b = el('button', { textContent: t, onclick }); b.setAttribute('aria-pressed', ligado); return b; };
+  const abre = p => () => { painel = p; localStorage.setItem('cata-painel', p); limite = 30; $('aviso').textContent = ''; ultimo = ''; desenha(); };
+  $('paineis').replaceChildren(botao('Buscar clientes', painel === 'busca', abre('busca')), botao(`Minhas vendas (${vendas.length})`, painel === 'vendas', abre('vendas')));
+  $('pbusca').hidden = painel !== 'busca'; $('pvendas').hidden = painel !== 'vendas';
+  $('abas').replaceChildren(...abas.map(([s, t]) => botao(`${t} (${E.leads.filter(l => l.status === s).length})`, !q && s === aba, () => { aba = s; limite = 30; $('q').value = ''; desenha(); })));
   const v = $('fn').value, nomes = [...new Set(E.leads.map(l => l.nicho))].sort();
   $('fn').replaceChildren(el('option', { value: '', textContent: 'Todos' }), ...nomes.map(n => el('option', { value: n, textContent: n }))); $('fn').value = nomes.includes(v) ? v : '';
-  $('filtros').hidden = !E.leads.length;
-  const ls = E.leads.filter(l => l.status === aba && (!$('cel').checked || l.tels[0].length === 11) && (!$('fn').value || l.nicho === $('fn').value)).sort((a, b) => b.analise.nota - a.analise.nota);
+  $('filtros').hidden = !E.leads.length || painel === 'vendas';
+  const ls = painel === 'vendas' ? vendas.filter(l => q ? acha(l, q) : l.status === aba).sort((a, b) => a.desde.localeCompare(b.desde) || b.analise.nota - a.analise.nota)
+    : E.leads.filter(l => l.status === aba && (!$('cel').checked || l.tels[0].length === 11) && (!$('fn').value || l.nicho === $('fn').value)).sort((a, b) => b.analise.nota - a.analise.nota);
   $('lista').replaceChildren(...ls.slice(0, limite).map(cartao), ...(ls.length > limite ? [el('button', { textContent: `Mostrar mais ${ls.length - limite}`, onclick: () => { limite += 30; desenha(); } })] : []),
-    ...(ls.length ? [] : [el('p', { className: 'vazio', textContent: !E.leads.length ? 'Escolha um nicho acima. As empresas sem site aparecem aqui.' : 'Nenhuma empresa aqui.' })]));
+    ...(ls.length ? [] : [el('p', { className: 'vazio', textContent: !E.leads.length ? 'Escolha um nicho acima. As empresas sem site aparecem aqui.' : q ? 'Não achei nas suas vendas. Só aparece aqui quem você marcou como Já chamei.' : 'Nenhuma empresa aqui.' })]));
 }
 function sugere(rs) {
   $('sug').replaceChildren(...rs.map(r => el('li', {}, el('button', { type: 'button', textContent: r.nome, onclick: () => { ramo = r; $('nicho').value = r.nome; $('sug').hidden = true; $('uf').focus(); } }))));
@@ -227,6 +278,7 @@ $('f').onsubmit = async e => {
   if (await manda('/api/nicho', { ramo: ramo.id, nome: ramo.nome, uf, cidade, lugar })) { $('nicho').value = ''; ramo = null; $('aviso').textContent = E.rodando ? $('aviso').textContent : 'Nicho adicionado.'; }
 };
 $('cel').onchange = $('fn').onchange = desenha;
+$('q').oninput = () => { limite = 30; desenha(); };
 $('fe').onsubmit = async e => {
   e.preventDefault(); chave = $('chave').value.trim(); $('avisoe').textContent = 'Conferindo...';
   try { await listar(); } catch (x) { chave = ''; $('avisoe').textContent = x instanceof TypeError ? 'Sem internet. Tente de novo.' : x.message; return; }
